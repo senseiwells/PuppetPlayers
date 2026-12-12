@@ -9,7 +9,7 @@ import me.senseiwells.puppet.action.ActionModifier
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
 import me.senseiwells.puppet.extensions.PlayerActionsExtension.Companion.actions
-import net.casual.arcade.commands.argument
+import net.casual.arcade.commands.utils.argument
 import net.casual.arcade.commands.arguments.EnumArgument
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.resources.Identifier

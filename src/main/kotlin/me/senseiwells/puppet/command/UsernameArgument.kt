@@ -1,38 +1,21 @@
 package me.senseiwells.puppet.command
 
-import com.mojang.brigadier.StringReader
+import com.mojang.brigadier.arguments.ArgumentType
 import com.mojang.brigadier.context.CommandContext
-import com.mojang.brigadier.exceptions.DynamicCommandExceptionType
-import com.mojang.brigadier.suggestion.SuggestionProvider
-import net.casual.arcade.commands.type.CustomArgumentType
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.PatternStringArgument
 import net.minecraft.network.chat.Component
-import net.minecraft.util.StringUtil
+import java.util.Optional
 
-class UsernameArgument: CustomArgumentType<String>() {
-    override fun parse(reader: StringReader): String {
-        val name = reader.readUnquotedString()
-        if (!StringUtil.isValidPlayerName(name)) {
-            throw INVALID_USERNAME.create(name)
-        }
-        return name
+object UsernameArgument {
+    private val ARGUMENT = PatternStringArgument("[a-zA-Z0-9_]{1,16}".toPattern(), Optional.of(Component.literal("Invalid username")))
+
+    @JvmStatic
+    fun username(): ArgumentType<String> {
+        return ARGUMENT.toBrigadier()
     }
 
-    override fun getSuggestionProvider(): SuggestionProvider<SharedSuggestionProvider>? {
-        return null
-    }
-
-    companion object {
-        private val INVALID_USERNAME = DynamicCommandExceptionType { Component.literal("$it is not a valid username") }
-
-        @JvmStatic
-        fun username(): UsernameArgument {
-            return UsernameArgument()
-        }
-
-        @JvmStatic
-        fun getUsername(context: CommandContext<*>, string: String): String {
-            return context.getArgument(string, String::class.java)
-        }
+    @JvmStatic
+    fun getUsername(context: CommandContext<*>, string: String): String {
+        return context.getArgument(string, String::class.java)
     }
 }

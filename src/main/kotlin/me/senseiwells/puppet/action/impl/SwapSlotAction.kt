@@ -1,7 +1,6 @@
 package me.senseiwells.puppet.action.impl
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.serialization.Codec
@@ -9,9 +8,10 @@ import com.mojang.serialization.MapCodec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
+import net.casual.arcade.commands.utils.argument
+import net.casual.arcade.commands.utils.suggests
 import net.minecraft.commands.CommandSourceStack
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.IntegerArgument
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 
@@ -38,14 +38,14 @@ class SwapSlotAction(private val slot: Int): PlayerAction {
             builder: LiteralArgumentBuilder<CommandSourceStack>,
             command: Command<CommandSourceStack>
         ) {
-            builder.argument("slot", IntegerArgumentType.integer(0, 8)) {
-                suggests { _, b -> SharedSuggestionProvider.suggest((0..8).map(Int::toString), b) }
+            builder.argument("slot", IntegerArgument.integer(0, 8)) {
+                suggests((0..8).map(Int::toString))
                 executes(command)
             }
         }
 
         override fun createCommandAction(context: CommandContext<CommandSourceStack>): PlayerAction {
-            return SwapSlotAction(IntegerArgumentType.getInteger(context, "slot"))
+            return SwapSlotAction(IntegerArgument.getInteger(context, "slot"))
         }
     }
 }

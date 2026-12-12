@@ -1,7 +1,6 @@
 package me.senseiwells.puppet.action.impl
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.BoolArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.datafixers.util.Either
@@ -12,18 +11,18 @@ import me.senseiwells.puppet.PuppetPlayer
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PuppetPlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
-import net.casual.arcade.commands.getArgumentOrElse
-import net.casual.arcade.commands.hasArgument
-import net.casual.arcade.commands.literal
+import net.casual.arcade.commands.utils.argument
+import net.casual.arcade.commands.utils.getArgumentOrElse
+import net.casual.arcade.commands.utils.hasArgument
+import net.casual.arcade.commands.utils.literal
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.arguments.BooleanArgument
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.coordinates.Vec3Argument
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityReference
 import net.minecraft.world.phys.Vec3
-import java.util.*
 
 sealed class LookAtAction(private val lock: Boolean): PuppetPlayerAction {
     override fun run(player: PuppetPlayer): PlayerAction.Result {
@@ -82,7 +81,7 @@ sealed class LookAtAction(private val lock: Boolean): PuppetPlayerAction {
                 argument("position", Vec3Argument.vec3()) {
                     executes(command)
 
-                    argument("lock", BoolArgumentType.bool()) {
+                    argument("lock", BooleanArgument.bool()) {
                         executes(command)
                     }
                 }
@@ -90,7 +89,7 @@ sealed class LookAtAction(private val lock: Boolean): PuppetPlayerAction {
             builder.literal("entity") {
                 argument("entity", EntityArgument.entity()) {
                     executes(command)
-                    argument("lock", BoolArgumentType.bool()) {
+                    argument("lock", BooleanArgument.bool()) {
                         executes(command)
                     }
                 }
@@ -98,7 +97,7 @@ sealed class LookAtAction(private val lock: Boolean): PuppetPlayerAction {
         }
 
         override fun createCommandAction(context: CommandContext<CommandSourceStack>): PlayerAction {
-            val lock = context.getArgumentOrElse("lock", BoolArgumentType::getBool) { false }
+            val lock = context.getArgumentOrElse("lock", BooleanArgument::getBool) { false }
             if (context.hasArgument("position")) {
                 val position = Vec3Argument.getVec3(context, "position")
                 return LookAtPositionAction(lock, position)

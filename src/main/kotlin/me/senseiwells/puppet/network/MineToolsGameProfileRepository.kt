@@ -6,17 +6,18 @@ import com.mojang.authlib.exceptions.MinecraftClientException
 import com.mojang.authlib.minecraft.client.MinecraftClient
 import com.mojang.authlib.services.ProfileNotFoundException
 import com.mojang.authlib.services.response.NameAndId
+import net.minecraft.SharedConstants
 import java.net.Proxy
 import java.net.URI
 import java.util.*
 
 class MineToolsGameProfileRepository(proxy: Proxy): GameProfileRepository {
-    private val client = MinecraftClient.unauthenticated(proxy)
+    private val client = MinecraftClient.unauthenticated(proxy, SharedConstants.getCurrentVersion().id())
 
     private var nextQueryTime = 0L
 
-    override fun findProfilesByNames(names: Array<out String?>, callback: ProfileLookupCallback) {
-        val criteria = names.filterNotNull().filter { it.isNotEmpty() }.toSet()
+    override fun findProfilesByNames(names: Array<out String>, callback: ProfileLookupCallback) {
+        val criteria = names.filter { it.isNotEmpty() }.toSet()
 
         for (name in criteria) {
             val cooldown = this.nextQueryTime - System.currentTimeMillis()

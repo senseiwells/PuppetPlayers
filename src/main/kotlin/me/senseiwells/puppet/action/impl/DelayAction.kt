@@ -1,7 +1,6 @@
 package me.senseiwells.puppet.action.impl
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.IntegerArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.serialization.Codec
@@ -9,10 +8,11 @@ import com.mojang.serialization.MapCodec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
+import net.casual.arcade.commands.utils.argument
 import net.casual.arcade.utils.TimeUtils.Ticks
 import net.casual.arcade.utils.time.MinecraftTimeDuration
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.arguments.IntegerArgument
 import net.minecraft.commands.arguments.TimeArgument
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
@@ -56,7 +56,7 @@ class DelayAction(
         }
 
         override fun createCommandAction(context: CommandContext<CommandSourceStack>): PlayerAction {
-            return DelayAction(IntegerArgumentType.getInteger(context, "delay").Ticks)
+            return DelayAction(IntegerArgument.getInteger(context, "delay").Ticks)
         }
     }
 }

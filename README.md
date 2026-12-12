@@ -197,7 +197,7 @@ repositories {
 }
 
 dependencies {
-    implementation("me.senseiwells:puppet-players:2.1.0+26.3")
+    implementation("me.senseiwells:puppet-players:2.2.0+26.4")
 }
 ```
 

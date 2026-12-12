@@ -20,7 +20,7 @@ repositories {
     mavenLocal()
 }
 
-val modVersion = "2.1.0"
+val modVersion = "2.2.0"
 val releaseVersion = "${modVersion}+${libs.versions.minecraft.get()}"
 version = releaseVersion
 group = "me.senseiwells"
@@ -70,7 +70,7 @@ tasks {
         file = jar.get().archiveFile
         changelog.set(
             """
-            Updated to 26.3
+            Updated to 26.4
             """.trimIndent()
         )
         type = STABLE

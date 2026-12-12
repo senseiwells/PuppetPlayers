@@ -1,7 +1,6 @@
 package me.senseiwells.puppet.action.impl
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.BoolArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.datafixers.util.Either
@@ -12,10 +11,11 @@ import me.senseiwells.puppet.PuppetPlayer
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PuppetPlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
-import net.casual.arcade.commands.hasArgument
-import net.casual.arcade.commands.literal
+import net.casual.arcade.commands.utils.argument
+import net.casual.arcade.commands.utils.hasArgument
+import net.casual.arcade.commands.utils.literal
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.arguments.BooleanArgument
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.coordinates.Vec3Argument
 import net.minecraft.core.UUIDUtil
@@ -113,9 +113,9 @@ sealed class MoveToAction(
             builder.literal("position") {
                 argument("position", Vec3Argument.vec3()) {
                     executes(command)
-                    argument("sprint", BoolArgumentType.bool()) {
+                    argument("sprint", BooleanArgument.bool()) {
                         executes(command)
-                        argument("jump", BoolArgumentType.bool()) {
+                        argument("jump", BooleanArgument.bool()) {
                             executes(command)
                         }
                     }
@@ -124,9 +124,9 @@ sealed class MoveToAction(
             builder.literal("entity") {
                 argument("entity", EntityArgument.entity()) {
                     executes(command)
-                    argument("sprint", BoolArgumentType.bool()) {
+                    argument("sprint", BooleanArgument.bool()) {
                         executes(command)
-                        argument("jump", BoolArgumentType.bool()) {
+                        argument("jump", BooleanArgument.bool()) {
                             executes(command)
                         }
                     }
@@ -135,8 +135,8 @@ sealed class MoveToAction(
         }
 
         override fun createCommandAction(context: CommandContext<CommandSourceStack>): PlayerAction {
-            val sprint = context.hasArgument("sprint") && BoolArgumentType.getBool(context, "sprint")
-            val jump = context.hasArgument("jump") && BoolArgumentType.getBool(context, "jump")
+            val sprint = context.hasArgument("sprint") && BooleanArgument.getBool(context, "sprint")
+            val jump = context.hasArgument("jump") && BooleanArgument.getBool(context, "jump")
             if (context.hasArgument("position")) {
                 val position = Vec3Argument.getVec3(context, "position")
                 return MoveToPositionAction(position, sprint, jump)

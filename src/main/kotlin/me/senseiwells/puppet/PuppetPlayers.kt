@@ -7,7 +7,7 @@ import me.senseiwells.puppet.mixins.ServicesAccessor
 import me.senseiwells.puppet.network.MineToolsGameProfileRepository
 import me.senseiwells.puppet.puppeteer.PlayerPuppeting
 import me.senseiwells.puppet.utils.PuppetPlayerRegistries
-import net.casual.arcade.commands.register
+import net.casual.arcade.commands.utils.register
 import net.casual.arcade.events.GlobalEventHandler
 import net.casual.arcade.events.server.ServerRegisterCommandEvent
 import net.casual.arcade.events.server.ServerSaveEvent

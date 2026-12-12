@@ -2,7 +2,6 @@ package me.senseiwells.puppet.command
 
 import com.mojang.brigadier.Command
 import com.mojang.brigadier.StringReader
-import com.mojang.brigadier.arguments.BoolArgumentType
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
@@ -17,7 +16,8 @@ import me.senseiwells.puppet.extensions.PlayerPuppeteerExtension.Companion.puppe
 import me.senseiwells.puppet.puppeteer.PlayerPuppeting
 import me.senseiwells.puppet.utils.PuppetPlayerRegistries
 import me.senseiwells.puppet.utils.puppet
-import net.casual.arcade.commands.*
+import net.casual.arcade.commands.CommandTree
+import net.casual.arcade.commands.utils.*
 import net.casual.arcade.npc.FakePlayer
 import net.casual.arcade.scheduler.GlobalTickedScheduler
 import net.casual.arcade.utils.MathUtils.component1
@@ -25,16 +25,21 @@ import net.casual.arcade.utils.MathUtils.component2
 import net.casual.arcade.utils.MathUtils.component3
 import net.casual.arcade.utils.TimeUtils.Ticks
 import net.casual.arcade.utils.player.username
+import net.fabricmc.fabric.api.permission.v1.PermissionPredicates
 import net.minecraft.commands.CommandBuildContext
+import net.minecraft.commands.CommandPermissionLevels
 import net.minecraft.commands.CommandSourceStack
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.BooleanArgument
 import net.minecraft.commands.arguments.DimensionArgument
 import net.minecraft.commands.arguments.EntityArgument
 import net.minecraft.commands.arguments.GameModeArgument
 import net.minecraft.commands.arguments.coordinates.Vec2Argument
 import net.minecraft.commands.arguments.coordinates.Vec3Argument
 import net.minecraft.commands.arguments.selector.EntitySelectorParser
+import net.minecraft.commands.suggestions.SuggestionContext
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.server.permissions.PermissionLevel
@@ -43,6 +48,7 @@ import net.minecraft.world.level.GameType
 import net.minecraft.world.phys.Vec2
 import net.minecraft.world.phys.Vec3
 import java.util.concurrent.CompletableFuture
+import java.util.function.Predicate
 
 object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
     private val FAKE_PLAYERS_ONLY = SimpleCommandExceptionType(
@@ -75,15 +81,15 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
 
     override fun create(buildContext: CommandBuildContext): LiteralArgumentBuilder<CommandSourceStack> {
         return CommandTree.buildLiteral("puppet") {
-            requires { source -> source.canPuppetSelf() }
+            requires(canPuppetSelfRequirement())
 
             argument("username", UsernameArgument.username()) {
                 literal("join") {
-                    requires { source -> source.hasPuppetPermission() }
+                    requires(hasPuppetRequirement())
                     executes(::fakePlayerJoin)
                 }
                 literal("spawn") {
-                    requires { source -> source.hasPuppetPermission() && PuppetPlayers.config.canSpawnPuppetsAnywhere }
+                    requires(hasPuppetRequirement().andRequires(PermissionPredicates.custom({ PuppetPlayers.config.canSpawnPuppetsAnywhere }, false)))
                     executes { c -> spawnFakePlayer(c, c.source.position, c.source.rotation, c.source.level, null) }
                     literal("at") {
                         argument("position", Vec3Argument.vec3()) {
@@ -110,7 +116,7 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
                 addCommonCommandTree(this)
             }
             argument("player", EntityArgument.player()) {
-                suggests(::suggestFakePlayerNamesAndSelectors)
+                suggests(SuggestionProviders.serverOnly(::suggestFakePlayerNamesAndSelectors))
                 addCommonCommandTree(this)
             }
         }
@@ -120,17 +126,17 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
         builder.executes(::puppet)
 
         builder.literal("shadow") {
-            requires { source -> source.canPuppetSelf() }
+            requires(canPuppetSelfRequirement())
             executes(::shadowRealPlayer)
         }
 
         builder.literal("leave") {
-            requires { source -> source.hasPuppetPermission() }
+            requires(hasPuppetRequirement())
             executes(::fakePlayerLeave)
         }
 
         builder.literal("actions") {
-            requires { source -> source.canPuppetSelf() }
+            requires(canPuppetSelfRequirement())
             literal("run") {
                 for (provider in PuppetPlayerRegistries.ACTION_PROVIDERS) {
                     if (provider.canRunAction && PuppetPlayers.config.enabledActions.check(provider.id)) {
@@ -155,7 +161,7 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
                     }
                 }
                 literal("loop") {
-                    argument("loop", BoolArgumentType.bool()) {
+                    argument("loop", BooleanArgument.bool()) {
                         executes(::loopActions)
                     }
                 }
@@ -176,17 +182,18 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
     }
 
     private fun suggestFakePlayerNamesAndSelectors(
-        context: CommandContext<CommandSourceStack>,
+        server: MinecraftServer,
+        context: CommandContext<out SuggestionContext>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
         val reader = StringReader(builder.input)
         reader.cursor = builder.start
-        val parser = EntitySelectorParser(reader, context.source.hasPermission(PermissionLevel.GAMEMASTERS))
-        runCatching(parser::parse)
+        val parser = EntitySelectorParser(reader, CommandPermissionLevels.LEVEL_GAMEMASTERS.check(context.source.permissions()))
+        val _ = runCatching(parser::parse)
         return parser.fillSuggestions(builder) {
-            val names = context.source.server.playerList.players
+            val names = server.playerList.players
                 .map { player -> player.puppeteerExtension.disguisedProfile().name() }
-            SharedSuggestionProvider.suggest(names, it)
+            SuggestionContext.suggest(names, it)
         }
     }
 
@@ -206,8 +213,8 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
         val username = UsernameArgument.getUsername(context, "username")
         this.addFakePlayerOrThrow(context, username).thenApply { player ->
             val level = dimension ?: player.level()
-            val (x, y, z) = position
-            val (xRot, yRot) = rotation ?: player.rotationVector
+            val [x, y, z] = position
+            val [xRot, yRot] = rotation ?: player.rotationVector
             if (gamemode != null) {
                 player.gameMode.changeGameModeForPlayer(gamemode)
             }
@@ -294,7 +301,7 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
 
     private fun loopActions(context: CommandContext<CommandSourceStack>): Int {
         val player = this.getPlayerOrThrow(context)
-        val loop = BoolArgumentType.getBool(context, "loop")
+        val loop = BooleanArgument.getBool(context, "loop")
         player.actions.loop = loop
         if (loop) {
             return context.source.success("Successfully set actions to loop")
@@ -375,14 +382,22 @@ object PuppetPlayerCommand: CommandTree<CommandSourceStack> {
         throw NO_PUPPET_PERMISSIONS.create()
     }
 
-    @Suppress("UnstableApiUsage")
+    private fun hasPuppetRequirement(): Predicate<CommandSourceStack> {
+        return PermissionPredicates.require<CommandSourceStack>(puppet("command"), PermissionLevel.GAMEMASTERS)
+            .orRequires(PermissionPredicates.custom({ !PuppetPlayers.config.operatorRequiredForPuppets }, false))
+    }
+
     private fun CommandSourceStack.hasPuppetPermission(): Boolean {
-        return this.checkPermission(puppet("command"), PermissionLevel.GAMEMASTERS)
-            || !PuppetPlayers.config.operatorRequiredForPuppets
+        return hasPuppetRequirement().test(this)
+    }
+
+    private fun canPuppetSelfRequirement(): Predicate<CommandSourceStack> {
+        return hasPuppetRequirement()
+            .orRequires(PermissionPredicates.custom({ PuppetPlayers.config.canPlayersPuppetThemselves }, false))
     }
 
     private fun CommandSourceStack.canPuppetSelf(): Boolean {
-        return PuppetPlayers.config.canPlayersPuppetThemselves || this.hasPuppetPermission()
+        return canPuppetSelfRequirement().test(this)
     }
 
     private fun CommandSourceStack.canBecomePuppeteer(): Boolean {

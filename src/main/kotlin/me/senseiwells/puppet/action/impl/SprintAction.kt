@@ -1,7 +1,6 @@
 package me.senseiwells.puppet.action.impl
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.BoolArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.serialization.Codec
@@ -11,8 +10,9 @@ import me.senseiwells.puppet.PuppetPlayer
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PuppetPlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
+import net.casual.arcade.commands.utils.argument
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.arguments.BooleanArgument
 import net.minecraft.resources.Identifier
 
 class SprintAction(private val sprinting: Boolean): PuppetPlayerAction {
@@ -38,13 +38,13 @@ class SprintAction(private val sprinting: Boolean): PuppetPlayerAction {
             builder: LiteralArgumentBuilder<CommandSourceStack>,
             command: Command<CommandSourceStack>
         ) {
-            builder.argument("sprinting", BoolArgumentType.bool()) {
+            builder.argument("sprinting", BooleanArgument.bool()) {
                 executes(command)
             }
         }
 
         override fun createCommandAction(context: CommandContext<CommandSourceStack>): PlayerAction {
-            return SprintAction(BoolArgumentType.getBool(context, "sprinting"))
+            return SprintAction(BooleanArgument.getBool(context, "sprinting"))
         }
     }
 }

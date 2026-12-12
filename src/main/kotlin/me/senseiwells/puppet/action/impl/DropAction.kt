@@ -1,7 +1,6 @@
 package me.senseiwells.puppet.action.impl
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.BoolArgumentType
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
 import com.mojang.serialization.Codec
@@ -9,9 +8,10 @@ import com.mojang.serialization.MapCodec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
+import net.casual.arcade.commands.utils.argument
 import net.casual.arcade.utils.player.updateSelectedSlot
 import net.minecraft.commands.CommandSourceStack
+import net.minecraft.commands.arguments.BooleanArgument
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 
@@ -41,13 +41,13 @@ class DropAction(private val dropEntireStack: Boolean = false): PlayerAction {
             builder: LiteralArgumentBuilder<CommandSourceStack>,
             command: Command<CommandSourceStack>
         ) {
-            builder.argument("stack", BoolArgumentType.bool()) {
+            builder.argument("stack", BooleanArgument.bool()) {
                 executes(command)
             }
         }
 
         override fun createCommandAction(context: CommandContext<CommandSourceStack>): PlayerAction {
-            return DropAction(BoolArgumentType.getBool(context, "stack"))
+            return DropAction(BooleanArgument.getBool(context, "stack"))
         }
     }
 }

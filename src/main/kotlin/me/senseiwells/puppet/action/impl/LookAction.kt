@@ -7,7 +7,7 @@ import com.mojang.serialization.MapCodec
 import com.mojang.serialization.codecs.RecordCodecBuilder
 import me.senseiwells.puppet.action.PlayerAction
 import me.senseiwells.puppet.action.PlayerActionProvider
-import net.casual.arcade.commands.argument
+import net.casual.arcade.commands.utils.argument
 import net.casual.arcade.utils.serialization.codec.ArcadeExtraCodecs
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.arguments.coordinates.RotationArgument
